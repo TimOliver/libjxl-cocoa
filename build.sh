@@ -25,7 +25,7 @@ readonly CXX_COMPILER=$(xcode-select -p)"/Toolchains/XcodeDefault.xctoolchain/us
 readonly OUTPUT_DIR="${BASE_PATH}/output"
 
 # Read the tag from ENV, or default to the last verified stable version
-LIBRARY_VERSION="0.11.2"
+LIBRARY_VERSION="0.13.0"
 if [ ! -z "${LIBJXL_TAG_VERSION}" ]; then
   LIBRARY_VERSION=${LIBJXL_TAG_VERSION}
 fi
@@ -50,6 +50,17 @@ download_library() {
     ${LIBRARY_REPO} ${LIBRARY_DIR}
 }
 
+# Apply local patches to the library source (idempotent, safe to re-run)
+patch_library() {
+  # Since libjxl 0.12, lib/jxl.cmake defines JXL_STATIC_DEFINE on every internal
+  # target when BUILD_SHARED_LIBS is OFF. That compiles the public Jxl* API with
+  # hidden visibility, so the dylib we link from the merged static archive would
+  # export no symbols at all. Remove that definition to restore the 0.11 behaviour
+  # (the static headers still get JXL_STATIC_DEFINE forced on in build()).
+  sed -i '' '/^target_compile_definitions(jxl_base INTERFACE$/{N;/JXL_STATIC_DEFINE>")$/d;}' \
+    "${LIBRARY_DIR}/lib/jxl.cmake"
+}
+
 build() {
   CMAKE_PATH=$1
 
@@ -62,7 +73,6 @@ build() {
     -DBUILD_SHARED_LIBS=OFF \
     -DBUILD_TESTING=OFF \
     -DJPEGXL_ENABLE_TOOLS=OFF \
-    -DJPEGXL_ENABLE_JPEGLI=OFF \
     -DJPEGXL_ENABLE_DOXYGEN=OFF \
     -DJPEGXL_ENABLE_MANPAGES=OFF \
     -DJPEGXL_ENABLE_BENCHMARK=OFF \
@@ -512,6 +522,7 @@ case "$COMMAND" in
 
     "all")
         download_library
+        patch_library
         build_ios
         build_macos
         build_tvos
@@ -523,24 +534,28 @@ case "$COMMAND" in
 
     "ios")
         download_library
+        patch_library
         build_ios
         exit 0
         ;;
 
     "macos")
         download_library
+        patch_library
         build_macos
         exit 0
         ;;
 
     "tvos")
         download_library
+        patch_library
         build_tvos
         exit 0
         ;;
 
     "visionos")
         download_library
+        patch_library
         build_visionos
         exit 0
         ;;

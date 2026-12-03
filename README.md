@@ -28,7 +28,7 @@ Add this package to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/TimOliver/libjxl-cocoa.git", from: "0.11.2")
+    .package(url: "https://github.com/TimOliver/libjxl-cocoa.git", from: "0.13.0")
 ]
 ```
 
@@ -99,7 +99,7 @@ Override the libjxl version with an environment variable:
 LIBJXL_TAG_VERSION=0.11.0 sh build.sh all
 ```
 
-Default version: **0.11.2**
+Default version: **0.13.0**
 
 ## Output
 
@@ -113,8 +113,8 @@ After running `sh build.sh all`, you'll find:
 - `jxl-dynamic.xcframework` — dynamic XCFramework with all platforms
 
 **Zips** (in `output/`):
-- 8 per-platform zips (e.g. `libjxl-v0.11.2-xcframework-ios-static.zip`)
-- 2 combined zips (`libjxl-v0.11.2-xcframework-static.zip`, `libjxl-v0.11.2-xcframework-dynamic.zip`)
+- 8 per-platform zips (e.g. `libjxl-v0.13.0-xcframework-ios-static.zip`)
+- 2 combined zips (`libjxl-v0.13.0-xcframework-static.zip`, `libjxl-v0.13.0-xcframework-dynamic.zip`)
 
 ## CI / Releases
 
