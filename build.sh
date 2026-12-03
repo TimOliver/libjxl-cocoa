@@ -52,13 +52,32 @@ download_library() {
 
 # Apply local patches to the library source (idempotent, safe to re-run)
 patch_library() {
-  # Since libjxl 0.12, lib/jxl.cmake defines JXL_STATIC_DEFINE on every internal
-  # target when BUILD_SHARED_LIBS is OFF. That compiles the public Jxl* API with
+  # Since libjxl 0.12, the jxl, jxl_cms and jxl_threads cmake files define
+  # JXL_STATIC_DEFINE / JXL_CMS_STATIC_DEFINE / JXL_THREADS_STATIC_DEFINE on their
+  # targets when BUILD_SHARED_LIBS is OFF. That compiles the public Jxl* API with
   # hidden visibility, so the dylib we link from the merged static archive would
-  # export no symbols at all. Remove that definition to restore the 0.11 behaviour
-  # (the static headers still get JXL_STATIC_DEFINE forced on in build()).
-  sed -i '' '/^target_compile_definitions(jxl_base INTERFACE$/{N;/JXL_STATIC_DEFINE>")$/d;}' \
-    "${LIBRARY_DIR}/lib/jxl.cmake"
+  # export no symbols at all. Remove those definitions to restore the 0.11
+  # behaviour (the static headers still get the defines forced on in build()).
+  for CMAKE_FILE in jxl.cmake jxl_cms.cmake jxl_threads.cmake; do
+    sed -i '' -E \
+      '/^target_compile_definitions\((jxl_base INTERFACE|jxl_cms PUBLIC|jxl_threads PUBLIC)$/{N;/_STATIC_DEFINE>"\)$/d;}' \
+      "${LIBRARY_DIR}/lib/${CMAKE_FILE}"
+  done
+
+  # jxl_cms and jxl_threads are plain STATIC targets, and CMake's
+  # generate_export_header() emits an *empty* export macro for static targets.
+  # Combined with -fvisibility=hidden, JxlGetDefaultCms() and the
+  # JxlThreadParallelRunner*/JxlResizableParallelRunner* API would end up hidden
+  # (and missing from the dylib). The generated headers honour a pre-defined
+  # export macro, so force it to default visibility for those two targets.
+  for TARGET in jxl_cms jxl_threads; do
+    CMAKE_FILE="${LIBRARY_DIR}/lib/${TARGET}.cmake"
+    MACRO=$(echo "${TARGET}" | tr '[:lower:]' '[:upper:]')_EXPORT
+    if ! grep -q "${MACRO}=__attribute__" "${CMAKE_FILE}"; then
+      printf '\n# Added by libjxl-cocoa build.sh\ntarget_compile_definitions(%s PRIVATE "%s=__attribute__((visibility(\\"default\\")))")\n' \
+        "${TARGET}" "${MACRO}" >> "${CMAKE_FILE}"
+    fi
+  done
 }
 
 build() {
